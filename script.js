@@ -27,7 +27,7 @@ function createSuccessAnimation() {
       <circle class="checkmark__circle" cx="26" cy="26" r="25" fill="none"/>
       <path class="checkmark__check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
     </svg>
-    <p style="color: #10b981; font-weight: 600;">Upload Complete!</p>
+    <p style="color: #10b981; font-weight: 600;">Preview ready</p>
   `;
   
   const uploaderCard = document.querySelector('.uploader-card');
@@ -71,10 +71,22 @@ dropZone.addEventListener("click", () => {
   setTimeout(() => dropZone.classList.remove('click-active'), 300);
 });
 
+// Keyboard access: Enter or Space opens the file dialog
+dropZone.addEventListener("keydown", (e) => {
+  if (e.target === dropZone && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    fileInput.click();
+  }
+});
+
+// The hidden input sits inside the drop zone, so stop its click from bubbling
+fileInput.addEventListener("click", (e) => e.stopPropagation());
+
 // File selected via input
 fileInput.addEventListener("change", () => {
   if (fileInput.files.length) {
     handleFile(fileInput.files[0]);
+    fileInput.value = ""; // lets the same file be chosen again
   }
 });
 
@@ -183,14 +195,20 @@ function createParticles(x, y) {
 /* =========================
    CORE LOGIC - Enhanced
 ========================= */
+let validationTimer = null;
+let uploadInterval = null;
+
 function handleFile(file) {
+  // Cancel a previous file that is still being processed
+  clearTimeout(validationTimer);
+  clearInterval(uploadInterval);
   resetUI();
   hideSuccessAnimation();
   
   // Show loading state
   loadingDots.style.display = 'block';
   
-  setTimeout(() => {
+  validationTimer = setTimeout(() => {
     loadingDots.style.display = 'none';
     
     if (!validateFile(file)) {
@@ -252,13 +270,13 @@ function showError(message) {
 }
 
 function showFileInfo(file) {
-  fileNameEl.textContent = truncateFileName(file.name, 30);
   fileSizeEl.textContent = formatFileSize(file.size);
   
   // Add file type icon
   const fileType = file.type.split('/')[1];
   const icon = fileType === 'png' ? '🖼️' : fileType === 'jpeg' ? '📷' : '🎨';
-  fileNameEl.innerHTML = `${icon} ${fileNameEl.textContent}`;
+  // textContent, not innerHTML: a file name can contain HTML
+  fileNameEl.textContent = `${icon} ${truncateFileName(file.name, 30)}`;
   
   fileInfo.style.display = "flex";
   fileInfo.style.animation = 'slideIn 0.5s ease forwards';
@@ -276,7 +294,10 @@ function resetUI() {
   actionButtons.style.display = "none";
   successAnimation.style.display = 'none';
   
+  document.querySelector(".storage-note")?.remove();
+  
   progressFill.style.width = "0%";
+  progressFill.style.background = "";
   progressPercent.textContent = "0%";
 }
 
@@ -290,7 +311,7 @@ function simulateUpload(file) {
   // Add upload start animation
   progressWrapper.style.animation = 'fadeIn 0.5s ease';
   
-  const uploadInterval = setInterval(() => {
+  uploadInterval = setInterval(() => {
     // Simulate realistic upload speed
     const increment = Math.min(
       Math.floor(Math.random() * 15) + 3,
@@ -387,7 +408,10 @@ function saveToLocalStorage(imageData) {
     localStorage.setItem("uploadedImage", imageData);
     localStorage.setItem("uploadTimestamp", new Date().toISOString());
   } catch (e) {
-    console.warn("Local storage is full or not available");
+    // Browsers allow about 5 MB, and images grow by a third when stored as text
+    localStorage.removeItem("uploadedImage");
+    localStorage.removeItem("uploadTimestamp");
+    showStorageNote("Image is too large to keep after a refresh.");
   }
 }
 
@@ -401,21 +425,29 @@ function loadFromLocalStorage() {
     previewContainer.style.display = "block";
     actionButtons.style.display = "flex";
     
-    // Add loaded from storage indicator
-    const indicator = document.createElement('div');
-    indicator.style.cssText = `
-      text-align: center;
-      font-size: 0.8rem;
-      color: #6b7280;
-      margin-top: 10px;
-      font-style: italic;
-    `;
-    indicator.textContent = `Loaded from storage (${uploadTime})`;
-    previewContainer.appendChild(indicator);
+    showStorageNote(`Restored from this browser (${uploadTime})`);
   }
 }
 
+function showStorageNote(text) {
+  document.querySelector(".storage-note")?.remove();
+  const note = document.createElement('div');
+  note.className = 'storage-note';
+  note.style.cssText = `
+    text-align: center;
+    font-size: 0.8rem;
+    color: #4b5563;
+    margin-top: 10px;
+    font-style: italic;
+  `;
+  note.textContent = text;
+  previewContainer.appendChild(note);
+}
+
 function removeImage() {
+  clearTimeout(validationTimer);
+  clearInterval(uploadInterval);
+  loadingDots.style.display = 'none';
   localStorage.removeItem("uploadedImage");
   localStorage.removeItem("uploadTimestamp");
   previewContainer.style.display = "none";
@@ -454,14 +486,9 @@ document.addEventListener("DOMContentLoaded", () => {
     loadFromLocalStorage();
   }, 100);
   
-  // Add keyboard shortcuts
+  // Escape removes the current image
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      removeImage();
-    }
-    if (e.key === 'r' && e.ctrlKey) {
-      fileInput.click();
-    }
+    if (e.key === 'Escape') removeImage();
   });
 });
 
