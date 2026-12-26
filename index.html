@@ -1,3 +1,5 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +14,6 @@
  <meta name="theme-color" content="#667eea">
  <meta name="description" content="Premium drag & drop file uploader with instant preview and animations">
  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
 <body>
 
@@ -25,10 +26,11 @@
       <header class="uploader-header">
         <h1>Drag and Drop File Uploader</h1>
         <p>Drag, drop & preview images instantly</p>
+        <p class="demo-note">Demo: the progress bar is simulated and your image never leaves this browser.</p>
       </header>
 
       <!-- Drop Zone -->
-      <div class="drop-zone" id="dropZone">
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Choose an image to preview">
 
         <input 
           type="file" 
@@ -41,13 +43,13 @@
           <i class="fa-solid fa-cloud-arrow-up"></i>
           <p><strong>Drag & drop image here</strong></p>
           <span>or click to browse</span>
-          <small>JPG, PNG, GIF only</small>
+          <small>JPG, PNG or GIF, up to 5 MB</small>
         </div>
 
       </div>
 
       <!-- Error Message -->
-      <div class="error-message" id="errorMessage">
+      <div class="error-message" id="errorMessage" role="alert">
         <!-- JS will inject error text -->
       </div>
 
@@ -79,6 +81,7 @@
     </section>
 
   </main>
+
+  <script src="script.js"></script>
 </body>
-<script src="script.js"></script>
 </html>
